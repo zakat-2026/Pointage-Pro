@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pointage Pro v3.0</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #22c55e;
+            --info: #0ea5e9;
+            --danger: #ef4444;
+            --slate-50: #f8fafc;
+            --slate-100: #f1f5f9;
+            --slate-800: #1e293b;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--slate-100); color: var(--slate-800); margin: 0; padding: 20px; line-height: 1.5; }
+        .container { max-width: 1000px; margin: auto; }
+
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { margin: 0; font-size: 2rem; color: var(--primary-dark); }
+        header p { color: #64748b; margin-top: 5px; }
+
+        .card {
+            background: var(--white); border-radius: 16px; padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            margin-bottom: 24px; border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        
+        /* Inputs */
+        input, select {
+            width: 100%; padding: 12px 16px; border: 1.5px solid #e2e8f0;
+            border-radius: 10px; font-size: 15px; transition: all 0.2s; background: var(--slate-50);
+        }
+        input:focus, select:focus { border-color: var(--primary); outline: none; background: white; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+
+        /* Workers Selection */
+        .workers-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+        .worker-btn {
+            background: white; border: 1.5px solid #e2e8f0; padding: 10px 20px;
+            border-radius: 12px; cursor: pointer; font-weight: 600; transition: 0.2s;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .worker-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .worker-btn.selected { background: var(--primary); color: white; border-color: var(--primary); transform: translateY(-2px); }
+
+        /* Shifts Row */
+        .shift-row {
+            display: flex; gap: 10px; align-items: center; padding: 12px;
+            background: var(--slate-50); border-radius: 12px; margin-bottom: 10px;
+        }
+
+        /* Buttons */
+        .btn {
+            border: none; border-radius: 10px; padding: 12px 20px;
+            font-weight: 700; cursor: pointer; transition: 0.3s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: white; width: 100%; margin-top: 10px; }
+        .btn-outline { background: white; border: 1.5px solid #e2e8f0; color: var(--slate-800); }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+        /* Table */
+        .table-container { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background: var(--slate-50); padding: 16px; text-align: left; font-size: 0.85rem; color: #64748b; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 16px; border-bottom: 1px solid #f1f5f9; font-size: 0.95rem; }
+        
+        .total-badge { background: var(--slate-800); color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+
+        #captureArea { padding: 10px; background: white; }
+
+        @media print { .no-print { display: none !important; } }
+        @media (max-width: 600px) { .form-row { display: block; } .form-row > div { margin-bottom: 10px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="no-print">
+        <h1>Pointage Pro 💼</h1>
+        <p>Gestion intelligente des heures de travail</p>
+    </header>
+
+    <div class="card no-print">
+        <div class="section-title">👥 Liste des Employés</div>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="workerIn" placeholder="Nouveau nom...">
+            <button class="btn btn-primary" onclick="addW()">Ajouter</button>
+        </div>
+        <div id="workersGrid" class="workers-grid"></div>
+    </div>
+
+    <div class="card no-print">
+        <div class="section-title">✍️ Nouveau Pointage</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div><label><b>Date</b></label><input type="date" id="workD"></div>
+            <div><label><b>Observation / Note</b></label><input type="text" id="dayNote" placeholder="Optionnel..."></div>
+        </div>
+
+        <div id="shiftsBox">
+            <div class="shift-row">
+                <input type="time" class="start-t"> <span>→</span> <input type="time" class="end-t">
+            </div>
+        </div>
+        
+        <button class="btn btn-outline" style="width:100%; margin: 10px 0" onclick="addSR()">+ Séance supplémentaire</button>
+        <button class="btn btn-success" onclick="save()">💾 Enregistrer la Journée</button>
+    </div>
+
+    <div class="card">
+        <div class="report-header no-print" style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div style="flex:1; max-width: 300px;">
+                <label><b>Filtrer par employé:</b></label>
+                <select id="filterW" onchange="renderT()" style="margin-top: 5px;">
+                    <option value="all">Tous les employés</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 8px; padding-top: 20px;">
+                <button class="btn btn-outline" style="background:#0ea5e9; color:white; border:none;" onclick="download()">🖼️ Image</button>
+                <button class="btn btn-outline" style="background:var(--slate-800); color:white; border:none;" onclick="window.print()">🖨️ Imprimer</button>
+            </div>
+        </div>
+
+        <div id="captureArea">
+            <h3 id="repTitle" style="margin-top:0; color: var(--primary-dark);">Rapport Global de Pointage</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Nom</th>
+                            <th>Durée</th>
+                            <th>Note</th>
+                            <th class="no-print">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsT"></tbody>
+                </table>
+            </div>
+            <div class="total-badge">
+                <span style="font-size: 0.9rem; opacity: 0.8;">TOTAL GÉNÉRAL :</span>
+                <span id="grandTotal" style="font-size: 1.5rem; font-weight: 800;">0h 0m</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let workers = JSON.parse(localStorage.getItem('v3_workers')) || [];
+    let logs = JSON.parse(localStorage.getItem('v3_logs')) || [];
+    let currentWorker = "";
+
+    document.getElementById('workD').valueAsDate = new Date();
+
+    function renderW() {
+        const grid = document.getElementById('workersGrid');
+        const filter = document.getElementById('filterW');
+        grid.innerHTML = '';
+        filter.innerHTML = '<option value="all">Tous les employés</option>';
+        
+        workers.forEach(w => {
+            const btn = document.createElement('div');
+            btn.className = `worker-btn ${currentWorker === w ? 'selected' : ''}`;
+            btn.innerHTML = `${w} <span style="font-size:18px; color:#fca5a5" onclick="removeW(event,'${w}')">×</span>`;
+            btn.onclick = () => { currentWorker = w; renderW(); };
+            grid.appendChild(btn);
+            filter.innerHTML += `<option value="${w}">${w}</option>`;
+        });
+        localStorage.setItem('v3_workers', JSON.stringify(workers));
+    }
+
+    function addW() {
+        const n = document.getElementById('workerIn').value.trim();
+        if (n && !workers.includes(n)) { workers.push(n); document.getElementById('workerIn').value=''; renderW(); }
+    }
+
+    function removeW(e, n) { e.stopPropagation(); if(confirm(`Supprimer ${n} ?`)) { workers = workers.filter(x => x !== n); renderW(); } }
+
+    function addSR() {
+        const div = document.createElement('div');
+        div.className = 'shift-row';
+        div.innerHTML = `<input type="time" class="start-t"> <span>→</span> <input type="time" class="end-t"> 
+                         <button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">×</button>`;
+        document.getElementById('shiftsBox').appendChild(div);
+    }
+
+    function save() {
+        if (!currentWorker) return alert("Veuillez sélectionner un employé !");
+        const date = document.getElementById('workD').value;
+        const note = document.getElementById('dayNote').value;
+        const starts = document.querySelectorAll('.start-t'), ends = document.querySelectorAll('.end-t');
+        
+        let dailyMins = 0;
+        starts.forEach((s, i) => {
+            if (s.value && ends[i].value) {
+                let m1 = toM(s.value), m2 = toM(ends[i].value);
+                if (m2 <= m1) m2 += 1440;
+                dailyMins += (m2 - m1);
+            }
+        });
+
+        if(dailyMins === 0) return alert("Saisie invalide !");
+        logs.push({id: Date.now(), name: currentWorker, date, note, total: dailyMins});
+        localStorage.setItem('v3_logs', JSON.stringify(logs));
+        document.getElementById('dayNote').value = '';
+        renderT();
+        alert("Pointage enregistré !");
+    }
+
+    function toM(t) { let [h, m] = t.split(':').map(Number); return h * 60 + m; }
+
+    function renderT() {
+        const tbody = document.getElementById('logsT');
+        const filter = document.getElementById('filterW').value;
+        tbody.innerHTML = '';
+        let grand = 0;
+
+        const filtered = filter === 'all' ? logs : logs.filter(l => l.name === filter);
+        document.getElementById('repTitle').innerText = filter === 'all' ? "Rapport Global de Pointage" : "Rapport de Pointage : " + filter;
+
+        filtered.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(l => {
+            grand += l.total;
+            tbody.innerHTML += `
+                <tr>
+                    <td>${l.date}</td>
+                    <td><b>${l.name}</b></td>
+                    <td style="color:var(--primary-dark); font-weight:700">${Math.floor(l.total/60)}h ${l.total%60}m</td>
+                    <td><small>${l.note || '-'}</small></td>
+                    <td class="no-print"><button class="btn btn-sm" style="background:#fee2e2; color:var(--danger)" onclick="delL(${l.id})">Supprimer</button></td>
+                </tr>`;
+        });
+        document.getElementById('grandTotal').innerText = `${Math.floor(grand/60)}h ${grand%60}m`;
+    }
+
+    function delL(id) { if(confirm("Supprimer ce log ?")) { logs = logs.filter(x => x.id !== id); localStorage.setItem('v3_logs', JSON.stringify(logs)); renderT(); } }
+
+    function download() {
+        const area = document.getElementById('captureArea');
+        document.querySelectorAll('.no-print').forEach(el => el.style.visibility = 'hidden');
+        html2canvas(area, { backgroundColor: "#ffffff", scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `Pointage_${new Date().getTime()}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            document.querySelectorAll('.no-print').forEach(el => el.style.visibility = 'visible');
+        });
+    }
+
+    renderW();
+    renderT();
+</script>
+</body>
+</html>
